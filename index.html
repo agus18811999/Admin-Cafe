@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Langao Cafe - Admin Order Control Center</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#f59e0b',
+            darkbg: '#020617',
+            panel: '#0f172a',
+            panelSoft: '#111827',
+            borderSoft: '#1e293b'
+          },
+          boxShadow: {
+            glow: '0 0 0 1px rgba(245,158,11,.15), 0 10px 35px rgba(0,0,0,.25)'
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #020617; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    .glass {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .grid-pattern {
+      background-image:
+        linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+  </style>
+</head>
+<body class="bg-darkbg text-slate-100 min-h-screen antialiased grid-pattern" x-data="adminApp()">
+
+  <!-- HEADER -->
+  <header class="sticky top-0 z-50 border-b border-slate-800 glass">
+    <div class="max-w-7xl mx-auto px-4 md:px-8 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="flex items-center gap-4">
+        <div class="w-12 h-12 rounded-2xl bg-amber-500 text-slate-950 flex items-center justify-center shadow-glow">
+          <i class="fa-solid fa-gears text-xl"></i>
+        </div>
+        <div>
+          <h1 class="text-xl md:text-2xl font-black tracking-wide text-white">Langao Control Center</h1>
+          <p class="text-xs md:text-sm text-slate-400 uppercase tracking-[0.25em] font-bold">Database Synchronizer Panel</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-300">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="font-semibold">Auto Refresh 10 Detik</span>
+        </div>
+
+        <button @click="fetchAllOrders()"
+          class="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700 transition text-sm font-bold">
+          <i class="fa-solid fa-rotate-right mr-2"></i> Refresh
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 md:px-8 py-8 space-y-8">
+
+    <!-- TOP STATS -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-glow">
+        <div class="flex justify-between items-start">
+          <div>
+            <p class="text-slate-400 text-xs uppercase tracking-widest font-bold">Total Pesanan</p>
+            <h3 class="text-3xl font-black mt-2" x-text="allOrders.length"></h3>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/20 text-amber-400 flex items-center justify-center">
+            <i class="fa-solid fa-cart-shopping"></i>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-glow">
+        <div class="flex justify-between items-start">
+          <div>
+            <p class="text-slate-400 text-xs uppercase tracking-widest font-bold">Pesanan Aktif</p>
+            <h3 class="text-3xl font-black mt-2" x-text="activeOrders.length"></h3>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-500/20 text-sky-400 flex items-center justify-center">
+            <i class="fa-solid fa-bolt"></i>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-glow">
+        <div class="flex justify-between items-start">
+          <div>
+            <p class="text-slate-400 text-xs uppercase tracking-widest font-bold">Sedang Diproses</p>
+            <h3 class="text-3xl font-black mt-2" x-text="processingOrders.length"></h3>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-blue-500/15 border border-blue-500/20 text-blue-400 flex items-center justify-center">
+            <i class="fa-solid fa-spinner"></i>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-glow">
+        <div class="flex justify-between items-start">
+          <div>
+            <p class="text-slate-400 text-xs uppercase tracking-widest font-bold">Pesanan Selesai</p>
+            <h3 class="text-3xl font-black mt-2" x-text="completedOrders.length"></h3>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/20 text-emerald-400 flex items-center justify-center">
+            <i class="fa-solid fa-circle-check"></i>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB + TOOLS -->
+    <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 md:p-5 shadow-glow">
+      <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+        <div class="flex flex-wrap gap-3">
+          <button @click="currentTab='pengelola'"
+            :class="currentTab === 'pengelola' ? 'bg-amber-500 text-slate-950 shadow-glow' : 'bg-slate-800 text-slate-300 border border-slate-700'"
+            class="px-5 py-3 rounded-xl text-sm font-bold transition">
+            <i class="fa-solid fa-list-check mr-2"></i> Pengelola Pesanan
+          </button>
+
+          <button @click="currentTab='history'"
+            :class="currentTab === 'history' ? 'bg-amber-500 text-slate-950 shadow-glow' : 'bg-slate-800 text-slate-300 border border-slate-700'"
+            class="px-5 py-3 rounded-xl text-sm font-bold transition">
+            <i class="fa-solid fa-clock-rotate-left mr-2"></i> Semua History
+          </button>
+        </div>
+
+        <div class="flex flex-col md:flex-row gap-3 w-full xl:w-auto">
+          <div class="relative w-full md:w-72">
+            <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"></i>
+            <input x-model="searchQuery" type="text" placeholder="Cari ID, nama, atau nomor WA..."
+              class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-11 pr-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500/30">
+          </div>
+
+          <select x-model="statusFilter"
+            class="bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500/30">
+            <option value="Semua">Semua Status</option>
+            <option value="Belum Diproses">Belum Diproses</option>
+            <option value="Sedang Di Proses">Sedang Di Proses</option>
+            <option value="Sudah Selesai">Sudah Selesai</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- PENGELOLA -->
+    <section x-show="currentTab === 'pengelola'" x-transition>
+      <div class="flex items-center gap-3 mb-6">
+        <span class="w-2 h-7 bg-amber-500 rounded-full"></span>
+        <div>
+          <h2 class="text-2xl font-black text-white">Antrean Pesanan Berjalan</h2>
+          <p class="text-slate-400 text-sm">Kelola pesanan aktif yang masuk dari website pelanggan.</p>
+        </div>
+      </div>
+
+      <!-- Loading -->
+      <div x-show="loading" class="bg-slate-900 border border-slate-800 rounded-2xl p-10 text-center">
+        <i class="fa-solid fa-spinner fa-spin text-3xl text-amber-400 mb-4"></i>
+        <p class="text-slate-300 font-bold">Sedang mengambil data pesanan...</p>
+      </div>
+
+      <!-- Error -->
+      <div x-show="!loading && errorMessage" class="bg-rose-500/10 border border-rose-500/20 rounded-2xl p-6">
+        <h3 class="text-rose-300 font-black mb-2">Terjadi masalah saat memuat data</h3>
+        <p class="text-sm text-rose-200/80" x-text="errorMessage"></p>
+      </div>
+
+      <!-- Empty -->
+      <div x-show="!loading && !errorMessage && filteredActiveOrders.length === 0"
+        class="bg-slate-900 border border-slate-800 rounded-2xl p-12 text-center">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-slate-800 text-slate-500 flex items-center justify-center mb-4">
+          <i class="fa-solid fa-inbox text-2xl"></i>
+        </div>
+        <h3 class="text-lg font-black text-white mb-2">Belum ada pesanan aktif</h3>
+        <p class="text-slate-400 text-sm">Pesanan yang statusnya belum selesai akan muncul di sini.</p>
+      </div>
+
+      <!-- Cards -->
+      <div x-show="!loading && !errorMessage && filteredActiveOrders.length > 0"
+        class="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-6">
+
+        <template x-for="order in filteredActiveOrders" :key="order.idTransaksi">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-glow hover:border-slate-700 transition">
+            <div class="p-6 border-b border-slate-800">
+              <div class="flex items-start justify-between gap-4">
+                <div>
+                  <p class="text-xs text-slate-500 uppercase tracking-widest font-bold">ID Transaksi</p>
+                  <h3 class="text-xl font-black text-amber-400 mt-1" x-text="order.idTransaksi"></h3>
+                  <p class="text-xs text-slate-400 mt-2" x-text="order.transactionDate"></p>
+                </div>
+
+                <span
+                  class="px-3 py-1.5 rounded-full text-[11px] font-black uppercase tracking-wider border"
+                  :class="statusClass(order.statusPesanan)"
+                  x-text="order.statusPesanan">
+                </span>
+              </div>
+            </div>
+
+            <div class="p-6 space-y-5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+                  <p class="text-[11px] uppercase tracking-widest text-slate-500 font-bold mb-2">Customer</p>
+                  <p class="font-bold text-white" x-text="order.customerName"></p>
+                  <p class="text-sm text-slate-400 mt-1" x-text="order.customerPhone"></p>
+                </div>
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+                  <p class="text-[11px] uppercase tracking-widest text-slate-500 font-bold mb-2">Pembayaran</p>
+                  <p class="font-bold text-white" x-text="order.selectedPayment || '-'"></p>
+                  <p class="text-sm text-slate-400 mt-1">Metode pembayaran aktif</p>
+                </div>
+              </div>
+
+              <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+                <p class="text-[11px] uppercase tracking-widest text-slate-500 font-bold mb-3">Rincian Pesanan</p>
+                <div class="text-sm text-slate-200 leading-relaxed whitespace-pre-line" x-text="order.itemsList"></div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+                  <p class="text-[11px] uppercase tracking-widest text-slate-500 font-bold mb-2">Subtotal</p>
+                  <p class="text-base font-black text-white" x-text="formatRupiah(order.subtotal)"></p>
+                </div>
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+                  <p class="text-[11px] uppercase tracking-widest text-slate-500 font-bold mb-2">Total</p>
+                  <p class="text-base font-black text-amber-400" x-text="formatRupiah(order.total)"></p>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3 pt-2">
+                <button
+                  @click="changeStatus(order.idTransaksi, 'Sedang Di Proses')"
+                  class="bg-blue-500/10 border border-blue-500/20 text-blue-300 text-sm font-bold py-3 rounded-xl hover:bg-blue-500 hover:text-white transition">
+                  <i class="fa-solid fa-spinner mr-2"></i> Proses
+                </button>
+
+                <button
+                  @click="changeStatus(order.idTransaksi, 'Sudah Selesai')"
+                  class="bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-sm font-bold py-3 rounded-xl hover:bg-emerald-500 hover:text-white transition">
+                  <i class="fa-solid fa-circle-check mr-2"></i> Selesai
+                </button>
+              </div>
+            </div>
+          </div>
+        </template>
+      </div>
+    </section>
+
+    <!-- HISTORY -->
+    <section x-show="currentTab === 'history'" x-transition>
+      <div class="flex items-center gap-3 mb-6">
+        <span class="w-2 h-7 bg-sky-500 rounded-full"></span>
+        <div>
+          <h2 class="text-2xl font-black text-white">Arsip Semua Pesanan</h2>
+          <p class="text-slate-400 text-sm">Seluruh riwayat transaksi pelanggan tersimpan permanen di sini.</p>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-glow">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-slate-950 border-b border-slate-800 text-slate-400 uppercase tracking-wider text-[11px]">
+              <tr>
+                <th class="px-5 py-4 text-left font-black">Waktu</th>
+                <th class="px-5 py-4 text-left font-black">ID Transaksi</th>
+                <th class="px-5 py-4 text-left font-black">Pelanggan</th>
+                <th class="px-5 py-4 text-left font-black">Pesanan</th>
+                <th class="px-5 py-4 text-left font-black">Pembayaran</th>
+                <th class="px-5 py-4 text-left font-black">Total</th>
+                <th class="px-5 py-4 text-left font-black">Status</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800">
+              <template x-if="filteredHistoryOrders.length === 0">
+                <tr>
+                  <td colspan="7" class="px-5 py-14 text-center text-slate-500">
+                    Belum ada data history yang cocok dengan filter pencarian.
+                  </td>
+                </tr>
+              </template>
+
+              <template x-for="order in filteredHistoryOrders" :key="order.idTransaksi + order.transactionDate">
+                <tr class="hover:bg-slate-800/30 transition align-top">
+                  <td class="px-5 py-4 text-slate-400 whitespace-nowrap" x-text="order.transactionDate"></td>
+                  <td class="px-5 py-4 font-black text-white whitespace-nowrap" x-text="order.idTransaksi"></td>
+                  <td class="px-5 py-4">
+                    <p class="font-bold text-white" x-text="order.customerName"></p>
+                    <p class="text-slate-500 text-xs mt-1" x-text="order.customerPhone"></p>
+                  </td>
+                  <td class="px-5 py-4 text-slate-300 max-w-md whitespace-pre-line" x-text="order.itemsList"></td>
+                  <td class="px-5 py-4 text-slate-300 whitespace-nowrap" x-text="order.selectedPayment || '-'"></td>
+                  <td class="px-5 py-4 font-black text-amber-400 whitespace-nowrap" x-text="formatRupiah(order.total)"></td>
+                  <td class="px-5 py-4">
+                    <span
+                      class="px-3 py-1.5 rounded-full text-[11px] font-black uppercase tracking-wider border whitespace-nowrap"
+                      :class="statusClass(order.statusPesanan)"
+                      x-text="order.statusPesanan">
+                    </span>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzW9LZhQGaECA2nyp1UCEOdyzYgFAeDPris2_t9j8pCiZ_8lQQMIg9FwMrRFEsoNm6V/exec"; // GANTI DENGAN URL APPS SCRIPT YANG SAMA
+
+    function adminApp() {
+      return {
+        currentTab: 'pengelola',
+        allOrders: [],
+        loading: false,
+        errorMessage: '',
+        searchQuery: '',
+        statusFilter: 'Semua',
+
+        init() {
+          this.fetchAllOrders();
+          setInterval(() => this.fetchAllOrders(), 10000);
+        },
+
+        async fetchAllOrders() {
+          this.loading = true;
+          this.errorMessage = '';
+
+          try {
+            const res = await fetch(`${SCRIPT_URL}?action=get_orders`, {
+              method: 'GET',
+              cache: 'no-store'
+            });
+
+            const json = await res.json();
+
+            if (json.status === 'success') {
+              this.allOrders = Array.isArray(json.orders) ? json.orders : [];
+            } else {
+              this.errorMessage = json.message || 'Gagal mengambil data pesanan.';
+            }
+          } catch (e) {
+            this.errorMessage = 'Gagal menyinkronkan data dari database. Pastikan SCRIPT_URL benar dan deployment Apps Script aktif.';
+            console.error(e);
+          } finally {
+            this.loading = false;
+          }
+        },
+
+        get activeOrders() {
+          return this.allOrders.filter(o => (o.statusPesanan || '').trim() !== 'Sudah Selesai');
+        },
+
+        get processingOrders() {
+          return this.allOrders.filter(o => (o.statusPesanan || '').trim() === 'Sedang Di Proses');
+        },
+
+        get completedOrders() {
+          return this.allOrders.filter(o => (o.statusPesanan || '').trim() === 'Sudah Selesai');
+        },
+
+        matchesSearch(order) {
+          const q = this.searchQuery.toLowerCase().trim();
+          if (!q) return true;
+
+          return [
+            order.idTransaksi,
+            order.customerName,
+            order.customerPhone,
+            order.itemsList,
+            order.selectedPayment,
+            order.statusPesanan
+          ].some(val => String(val || '').toLowerCase().includes(q));
+        },
+
+        matchesStatus(order) {
+          if (this.statusFilter === 'Semua') return true;
+          return (order.statusPesanan || '').trim() === this.statusFilter;
+        },
+
+        get filteredActiveOrders() {
+          return this.activeOrders.filter(order => this.matchesSearch(order) && this.matchesStatus(order));
+        },
+
+        get filteredHistoryOrders() {
+          return this.allOrders.filter(order => this.matchesSearch(order) && this.matchesStatus(order));
+        },
+
+        async changeStatus(idTransaksi, status) {
+          const payload = new URLSearchParams({
+            action: 'update_order_status',
+            idTransaksi: idTransaksi,
+            statusPesanan: status
+          });
+
+          try {
+            await fetch(SCRIPT_URL, {
+              method: 'POST',
+              body: payload,
+              mode: 'no-cors'
+            });
+
+            alert(`Status pesanan ${idTransaksi} berhasil diubah menjadi ${status}`);
+            setTimeout(() => this.fetchAllOrders(), 800);
+          } catch (e) {
+            alert('Gagal memperbarui status pesanan.');
+            console.error(e);
+          }
+        },
+
+        formatRupiah(num) {
+          return new Intl.NumberFormat('id-ID', {
+            style: 'currency',
+            currency: 'IDR',
+            minimumFractionDigits: 0
+          }).format(Number(num) || 0);
+        },
+
+        statusClass(status) {
+          const s = (status || '').trim();
+
+          if (s === 'Belum Diproses') {
+            return 'bg-rose-500/10 text-rose-300 border-rose-500/20';
+          }
+
+          if (s === 'Sedang Di Proses') {
+            return 'bg-blue-500/10 text-blue-300 border-blue-500/20';
+          }
+
+          if (s === 'Sudah Selesai') {
+            return 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20';
+          }
+
+          return 'bg-slate-700/30 text-slate-300 border-slate-600';
+        }
+      }
+    }
+  </script>
+</body>
+</html>
